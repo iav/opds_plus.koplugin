@@ -37,6 +37,7 @@ local NetworkMgr = require("ui/network/manager")
 
 local Constants = require("models.constants")
 local CoverLoader = require("services.cover_loader")
+local Genres = require("services.genres")
 local OPDSPSE = require("services.kavita")
 local CatalogUtils = require("utils.catalog_utils")
 local UIUtils = require("ui.utils")
@@ -206,8 +207,9 @@ local SHORTCUTS = require("ui/widget/menu").item_shortcuts
 
 --- Feeds a book points at, with the key that jumps to each.
 -- @param item table Book item
+-- @param catalog_url string Address of the catalog the book came from
 -- @return table array of {href, label, value, key}, also keyed by kind in .by_kind
-local function buildRelated(item)
+local function buildRelated(item, catalog_url)
 	local related = { by_kind = {} }
 	local authors = 0
 	for __, rel in ipairs(item.related or {}) do
@@ -215,7 +217,19 @@ local function buildRelated(item)
 			authors = authors + 1
 		end
 	end
+	local entries = {}
 	for __, rel in ipairs(item.related or {}) do
+		table.insert(entries, rel)
+	end
+	-- Categories name a genre but say nothing more; where the site is one whose genre table we
+	-- carry, the name resolves to a feed and joins the rest.
+	for __, name in ipairs(item.categories or {}) do
+		local href = Genres.feedFor(catalog_url, name)
+		if href then
+			table.insert(entries, { href = href, title = name, kind = "genre" })
+		end
+	end
+	for __, rel in ipairs(entries) do
 		if rel.href then
 			local label, value
 			if rel.kind == "author" then
@@ -226,6 +240,8 @@ local function buildRelated(item)
 				label, value = _("Author"), named or relatedValue(rel.title)
 			elseif rel.kind == "series" then
 				label, value = _("Series"), relatedValue(rel.title)
+			elseif rel.kind == "genre" then
+				label, value = _("Genre"), rel.title
 			else
 				label, value = _("Related"), relatedValue(rel.title)
 			end
@@ -429,7 +445,8 @@ function BookInfoDialog.build(browser, item)
 	local info_parts = {}
 
 	-- Feeds the entry points at, shown as info lines; with a keyboard each names the key that opens it.
-	local related = buildRelated(item)
+	local current_path = browser.paths and browser.paths[#browser.paths]
+	local related = buildRelated(item, current_path and current_path.url)
 
 	-- Author
 	if item.author and not related.by_kind.author then

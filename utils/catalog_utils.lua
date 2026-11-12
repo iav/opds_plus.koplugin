@@ -56,6 +56,29 @@ function CatalogUtils.relatedKind(link)
 	return nil
 end
 
+--- Names of the categories an entry is filed under.
+-- A lone category arrives as one table, several as an array of them; both carry the name in
+-- label, falling back to term.
+-- @param entry_category table Category element(s) from an OPDS entry
+-- @return table array of names, empty when there are none
+function CatalogUtils.parseEntryCategories(entry_category)
+	local names = {}
+	if type(entry_category) ~= "table" then
+		return names
+	end
+	local list = entry_category
+	if entry_category.label or entry_category.term then
+		list = { entry_category } -- a lone category, not an array of them
+	end
+	for __, category in ipairs(list) do
+		local name = type(category) == "table" and (category.label or category.term)
+		if type(name) == "string" and name ~= "" then
+			table.insert(names, name)
+		end
+	end
+	return names
+end
+
 --- Build a catalog entry for the root menu
 -- @param server table Server configuration object
 -- @return table Formatted catalog entry
