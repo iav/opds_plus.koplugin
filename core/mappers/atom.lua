@@ -101,6 +101,7 @@ function AtomMapper.map(catalog, item_url, browser_context, debug_callback)
 		local item = {}
 		item.id = type(entry.id) == "string" and entry.id or nil
 		item.acquisitions = {}
+		item.related = {}
 
 		if entry.link then
 			for ___, link in ipairs(entry.link) do
@@ -142,6 +143,14 @@ function AtomMapper.map(catalog, item_url, browser_context, debug_callback)
 						item.thumbnail = link_href
 					elseif browser_context.image_rel[link.rel] then
 						item.image = link_href
+						-- Feeds the entry points at: everything by this author, this series, and
+						-- whatever else the server relates the book to.
+					elseif link.rel == "related" and CatalogUtils.isFeedLink(link) then
+						table.insert(item.related, {
+							href  = link_href,
+							title = link.title,
+							kind  = CatalogUtils.relatedKind(link),
+						})
 						-- Other downloadable types
 					elseif link.rel ~= "alternate" and FileUtils.mimeExtension(link.type, DocumentRegistry) then
 						table.insert(item.acquisitions, {
