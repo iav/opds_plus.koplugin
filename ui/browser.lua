@@ -90,6 +90,7 @@ function OPDSBrowser:init()
     self.selection = nil
     self.offline_copy = nil
     self._federated = nil
+    self:releaseSavedCovers()
     -- Every browser shares the same live list of catalogs, which holds their custom HTTP headers
     HttpClient.setCatalogs(self.servers)
     self.item_table = self:genItemTableFromRoot()
@@ -316,7 +317,63 @@ function OPDSBrowser:onCloseWidget()
     self:cancelCatalogLoad()
     FeedCopies.stop(self)
     BatchDownload.finish(self, true)
+    self:releaseSavedCovers()
     return OPDSCoverMenu.onCloseWidget(self)
+end
+
+function OPDSBrowser:releaseSavedCovers()
+    local saved = self._saved_covers
+    self._saved_covers = nil
+    if saved then saved.memory:clear() end
+end
+
+--- Close the details of a book whose feed is about to be shown, and keep what Back has to show again.
+-- Only the latest such page keeps its decoded covers: they may take as much memory as the page on screen.
+function OPDSBrowser:leaveBook(from_book)
+    UIManager:close(from_book.dialog)
+    local book = {
+        item = from_book.item,
+        item_table = self.item_table,
+        title = self.catalog_title,
+        facets = self.facet_groups,
+        search = self.search_url,
+        offline_copy = self.offline_copy,
+    }
+    self.paths[#self.paths].book = book
+    self:releaseSavedCovers()
+    if self._cover_memory then
+        CoverLoader.stopLoading(self)
+        self._saved_covers = { book = book, memory = self._cover_memory }
+        self._cover_memory = nil
+    end
+end
+
+--- Show the last of `paths` as it was when the reader left it from the details of a book, and the details.
+function OPDSBrowser:returnToBook(paths)
+    local path = paths[#paths]
+    local book = path.book
+    path.book = nil
+    self:cancelCatalogLoad()
+    CoverLoader.stopPrefetch(self)
+    CoverLoader.stopLoading(self)
+    local saved = self._saved_covers
+    if saved and saved.book == book then
+        self._saved_covers = nil
+        if self._cover_memory then self._cover_memory:clear() end
+        self._cover_memory = saved.memory
+        self._cover_item_table = book.item_table
+    end
+    self.paths = paths
+    self.catalog_title = book.title
+    self.offline_copy = book.offline_copy
+    local itemnumber = 1
+    for index, item in ipairs(book.item_table) do
+        if item == book.item then itemnumber = index end
+    end
+    NavigationHandler.applyCatalog(book.item_table, book.facets, book.search, path.url, self, true, nil, itemnumber)
+    local select_number = itemnumber - (self.page - 1) * self.perpage
+    if select_number ~= 1 then self:updateItems(select_number) end
+    UIManager:show(BookInfoDialog.build(self, book.item))
 end
 
 function OPDSBrowser:loadCatalog(item_url, context, callback)
@@ -355,7 +412,7 @@ end
 --- Show a catalog page instead of the current one.
 -- @param options table|nil context (to load with), paths (to restore), root (catalog entry of the root list
 -- opened), title, search (search results: never saved), online (leave the saved copy out), refresh (show
--- the page again from its updated saved copy)
+-- the page again from its updated saved copy), from_book (item and dialog of the book that links to it)
 function OPDSBrowser:updateCatalog(item_url, paths_updated, options)
     options = options or {}
     local context = options.context or BrowserContext.fromBrowser(self)
@@ -381,6 +438,7 @@ function OPDSBrowser:updateCatalog(item_url, paths_updated, options)
             return
         end
         if not packet or empty then return end
+        if options.from_book then self:leaveBook(options.from_book) end
         if options.paths then self.paths = options.paths end
         if options.root then self:setRootCatalog(options.root) end
         self.catalog_title = options.title or self.catalog_title
@@ -687,6 +745,10 @@ function OPDSBrowser:onReturn()
     elseif path then
         local paths = {}
         for index = 1, #self.paths - 1 do paths[index] = self.paths[index] end
+        if path.book then
+            self:returnToBook(paths)
+            return true
+        end
         self:updateCatalog(path.url, true, { paths = paths, title = path.title, search = path.search })
     else
         -- return to root path, we simply reinit opdsbrowser

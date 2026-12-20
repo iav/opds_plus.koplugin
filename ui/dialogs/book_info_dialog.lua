@@ -258,17 +258,17 @@ local function buildRelated(item, catalog_url)
 	return related
 end
 
---- Leave the book behind and open one of the feeds it points at.
+--- Open one of the feeds a book points at. The dialog closes once the feed is there to show.
 -- @param browser table OPDSBrowser instance
+-- @param item table The book
 -- @param href string Feed address
 -- @param title string Name for the feed, shown in the title bar and kept in the path
-local function jumpTo(browser, href, title)
-	if browser.book_info_dialog then
-		UIManager:close(browser.book_info_dialog)
-		browser.book_info_dialog = nil
-	end
+local function jumpTo(browser, item, href, title)
 	-- Without a title the feed would open under the name of the catalog the book was found in.
-	browser:updateCatalog(href, false, { title = title })
+	browser:updateCatalog(href, false, {
+		title = title,
+		from_book = { item = item, dialog = browser.book_info_dialog },
+	})
 end
 
 --- Build the book info dialog
@@ -529,7 +529,7 @@ function BookInfoDialog.build(browser, item)
 			table.insert(related_buttons, {
 				text = text,
 				callback = function()
-					jumpTo(browser, rel.href, text)
+					jumpTo(browser, item, rel.href, text)
 				end,
 			})
 		end
@@ -834,7 +834,7 @@ function BookInfoDialog.build(browser, item)
 			browser.book_info_dialog.key_events = browser.book_info_dialog.key_events or {}
 			browser.book_info_dialog.key_events[event] = { { rel.key } }
 			browser.book_info_dialog["on" .. event] = function()
-				jumpTo(browser, rel.href, rel.label .. ": " .. rel.value)
+				jumpTo(browser, item, rel.href, rel.label .. ": " .. rel.value)
 				return true
 			end
 		end

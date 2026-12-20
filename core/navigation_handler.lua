@@ -65,7 +65,9 @@ end
 
 -- @param path_fields table|nil Fields for the paths entry added (search = true), set before more pages are
 -- fetched to fill the screen
-function NavigationHandler.applyCatalog(menu_table, facets, search, item_url, browser, paths_updated, path_fields)
+-- @param itemnumber number|nil Item whose page is shown (default: the first page)
+function NavigationHandler.applyCatalog(menu_table, facets, search, item_url, browser, paths_updated, path_fields,
+		itemnumber)
 	if #menu_table > 0 or facets or search then
 		browser.facet_groups = facets
 		browser.search_url = search
@@ -77,7 +79,7 @@ function NavigationHandler.applyCatalog(menu_table, facets, search, item_url, br
 			for name, value in pairs(path_fields or {}) do path[name] = value end
 			table.insert(browser.paths, path)
 		end
-		browser:switchItemTable(browser.catalog_title, menu_table)
+		browser:switchItemTable(browser.catalog_title, menu_table, itemnumber)
 
 		-- Set appropriate title bar icon based on content
 		if browser.facet_groups or browser.search_url then
