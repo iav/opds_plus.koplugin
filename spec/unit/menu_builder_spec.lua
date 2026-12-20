@@ -91,6 +91,22 @@ describe("the catalog menus", function()
 		end)
 	end
 
+	for _, build in ipairs({ "buildOPDSMenu", "buildCatalogMenu", "buildFacetMenu" }) do
+		it(build .. " ends with Exit, which closes the menu and the catalog", function()
+			browser.onClose = function() called[#called + 1] = "close" end
+			local dialog = MenuBuilder[build](browser, "/fiction", false)
+			local rows = texts(dialog)
+
+			assert.equal("Exit", rows[#rows])
+			assert.equal("", rows[#rows - 1])
+			assert.not_equal("", rows[#rows - 2])
+			ui:press(dialog, "Exit")
+
+			assert.same({ "close" }, called)
+			assert.same({ dialog }, ui.closed)
+		end)
+	end
+
 	describe("buildOPDSMenu", function()
 		local SEARCH_ALL = "\u{f002} Search all catalogs…"
 

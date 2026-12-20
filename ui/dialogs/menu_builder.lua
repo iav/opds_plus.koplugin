@@ -64,6 +64,19 @@ local function addPinButton(buttons, browser, catalog_url, close)
 	} })
 end
 
+-- The last row of every catalog menu: close the whole catalog, however deep the list is
+-- @param close function Closes the menu
+function OPDSMenuBuilder.exitRow(browser, close)
+	return { {
+		text = _("Exit"),
+		callback = function()
+			close()
+			browser:onClose()
+		end,
+		align = "left",
+	} }
+end
+
 -- Build the main OPDS menu (shown at root level)
 -- @param browser table OPDSBrowser instance
 -- @return table ButtonDialog widget
@@ -132,6 +145,10 @@ function OPDSMenuBuilder.buildOPDSMenu(browser)
 				end,
 				align = "left",
 			} },
+			{},
+			OPDSMenuBuilder.exitRow(browser, function()
+				UIManager:close(dialog)
+			end),
 		},
 		shrink_unneeded_width = true,
 		anchor = function()
@@ -230,6 +247,10 @@ function OPDSMenuBuilder.buildFacetMenu(browser, catalog_url, has_covers)
 		end
 	end
 
+	table.insert(buttons, OPDSMenuBuilder.exitRow(browser, function()
+		UIManager:close(dialog)
+	end))
+
 	dialog = ButtonDialog:new {
 		buttons = buttons,
 		shrink_unneeded_width = true,
@@ -287,6 +308,10 @@ function OPDSMenuBuilder.buildCatalogMenu(browser, catalog_url, has_covers)
 	addPinButton(buttons, browser, catalog_url, function()
 		UIManager:close(dialog)
 	end)
+	table.insert(buttons, {})
+	table.insert(buttons, OPDSMenuBuilder.exitRow(browser, function()
+		UIManager:close(dialog)
+	end))
 
 	dialog = ButtonDialog:new {
 		buttons = buttons,

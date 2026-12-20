@@ -14,6 +14,11 @@ Fork build of 1.7.0. **Check for updates** looks at iav/opds_plus.koplugin.
 
 - **Jump to Author and Series**: The book details list the author and series feeds the catalog links to. With a keyboard, the letter shown next to a feed opens it; without one, each feed is a button. Back returns to the book.
 - **Jump to a Genre**: In a Flibusta catalog the book's genres are listed and opened the same way.
+- **Exit in the Menu**: The menu of every catalog list ends with **Exit**, which closes the catalog from any level.
+
+### Changed
+
+- **Home Key**: Home no longer closes the catalog: one stray press lost the way back to a deep list.
 
 ## [1.7.0] - 2026-12-06
 

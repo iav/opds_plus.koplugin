@@ -19,6 +19,7 @@ local Constants = require("models.constants")
 local FederatedSearch = require("services.federated_search")
 local CoverLoader = require("services.cover_loader")
 local FeedCopies = require("ui.feed_copies")
+local OPDSMenuBuilder = require("ui.dialogs.menu_builder")
 local CatalogUtils = require("utils.catalog_utils")
 
 local SearchAll = {}
@@ -134,7 +135,9 @@ function SearchAll.show(browser, federated, itemnumber)
 					SearchAll.ask(browser, federated.query)
 				end,
 				align = "left",
-			} } },
+			} }, {}, OPDSMenuBuilder.exitRow(browser, function()
+				UIManager:close(dialog)
+			end) },
 			shrink_unneeded_width = true,
 			anchor = function()
 				return browser.title_bar.left_button.image.dimen

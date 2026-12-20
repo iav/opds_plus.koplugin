@@ -104,10 +104,10 @@ function OPDSBrowser:init()
     self.facet_groups = nil
     OPDSCoverMenu.init(self)
 
-    -- Menu maps the back key to Close; walk up the catalog instead, and leave Home to close.
+    -- Menu maps the back key to Close; walk up the catalog instead, and leave Exit in the menu to close.
     if Device:hasKeys() then
         self.key_events.Back = { { Device.input.group.Back } }
-        self.key_events.Close = { { "Home" } }
+        self.key_events.Close = nil
     end
 end
 

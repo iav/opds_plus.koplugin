@@ -227,7 +227,7 @@ On devices with hardware keys, you can browse without the touchscreen:
 - **D-pad**: moves the focus from item to item (cell by cell in Grid View). An underline shows where it is
 - **Enter** (the centre button of the D-pad): opens the focused item
 - **Back**: goes up one catalog level, and closes the browser from the top level. In the book info dialog it closes the dialog
-- **Home**: closes the browser
+- **Menu**: opens the menu of the list; **Exit** at its end closes the browser from any level
 
 #### Catalog loading (New in 1.6.0)
 
