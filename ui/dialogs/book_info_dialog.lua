@@ -33,8 +33,6 @@ local _ = require("gettext")
 local Screen = Device.screen
 local T = require("ffi/util").template
 
-local NetworkMgr = require("ui/network/manager")
-
 local Constants = require("models.constants")
 local CoverLoader = require("services.cover_loader")
 local Genres = require("services.genres")
@@ -202,9 +200,6 @@ local function relatedValue(title)
 	return title
 end
 
--- The same letters, in the same order, that a list gives its rows.
-local SHORTCUTS = require("ui/widget/menu").item_shortcuts
-
 --- Feeds a book points at, with the key that jumps to each.
 -- @param item table Book item
 -- @param catalog_url string Address of the catalog the book came from
@@ -229,6 +224,9 @@ local function buildRelated(item, catalog_url)
 			table.insert(entries, { href = href, title = name, kind = "genre" })
 		end
 	end
+	if #entries == 0 then return related end
+	-- The same letters, in the same order, that a list gives its rows.
+	local shortcuts = Device:hasKeyboard() and require("ui/widget/menu").item_shortcuts or {}
 	for __, rel in ipairs(entries) do
 		if rel.href then
 			local label, value
@@ -245,23 +243,16 @@ local function buildRelated(item, catalog_url)
 			else
 				label, value = _("Related"), relatedValue(rel.title)
 			end
-			-- Keys go in the order the lists hand them out, so the letters are the ones the
-			-- reader already meets in the catalog rather than a second scheme to learn.
 			local entry = {
 				href  = rel.href,
 				label = label,
 				value = value,
-				key   = SHORTCUTS[#related + 1],
+				key   = shortcuts[#related + 1],
 			}
 			if rel.kind and not related.by_kind[rel.kind] then
 				related.by_kind[rel.kind] = entry
 			end
 			table.insert(related, entry)
-		end
-	end
-	if not Device:hasKeyboard() then
-		for _, entry in ipairs(related) do
-			entry.key = nil
 		end
 	end
 	return related
@@ -277,9 +268,7 @@ local function jumpTo(browser, href, title)
 		browser.book_info_dialog = nil
 	end
 	-- Without a title the feed would open under the name of the catalog the book was found in.
-	NetworkMgr:runWhenConnected(function()
-		browser:updateCatalog(href, false, { title = title })
-	end)
+	browser:updateCatalog(href, false, { title = title })
 end
 
 --- Build the book info dialog
@@ -532,11 +521,10 @@ function BookInfoDialog.build(browser, item)
 	-- Build buttons
 	local buttons_table = {}
 
-	-- Without a keyboard there is no key to hint at, so the feeds get buttons, placed last so the
-	-- rows above keep their places.
+	-- A feed without a key gets a button, placed last so the rows above keep their places.
 	local related_buttons = {}
-	if not Device:hasKeyboard() then
-		for _, rel in ipairs(related) do
+	for _, rel in ipairs(related) do
+		if not rel.key then
 			local text = rel.label .. ": " .. rel.value
 			table.insert(related_buttons, {
 				text = text,
