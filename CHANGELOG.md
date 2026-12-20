@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 
 ## [Unreleased]
 
+## [1.7.0-iav.1] - 2026-12-20
+
+Fork build of 1.7.0. **Check for updates** looks at iav/opds_plus.koplugin.
+
+### Added
+
+- **Jump to Author and Series**: The book details list the author and series feeds the catalog links to. With a keyboard, the letter shown next to a feed opens it; without one, each feed is a button.
+- **Jump to a Genre**: In a Flibusta catalog the book's genres are listed and opened the same way.
+
 ## [1.7.0] - 2026-12-06
 
 **Kindle, Kobo and other e-readers where KOReader runs from its own folder: install this release by hand once.** Up to 1.6.0, **Check for updates** fails there (#142); from 1.7.0 on, updates from within KOReader work. Elsewhere: **OPDS Plus Catalog → Settings → Updates → Check for updates**.
